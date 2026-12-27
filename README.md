@@ -9,11 +9,12 @@ O protótipo web fica na raiz do repositório:
 - `index.html`: menu, seleção provisória de lutador e arena.
 - `style.css`: interface adaptável a telas de celular e orientação horizontal.
 - `game.js`: controles touch/teclado, movimento, pulo, ataque, defesa, combo simples e CPU básica.
+- `importer.js`: leitura de ZIP MUGEN, identificação de DEF/SFF/AIR e inclusão do personagem na seleção.
 - `manifest.json`: configuração instalável como PWA.
 - `sw.js`: cache básico para abrir recursos já visitados mesmo offline.
 - `icon.svg`: ícone do app.
 
-Os lutadores atuais são bonecos provisórios desenhados em CSS. **Nenhum personagem MUGEN foi importado ainda.**
+Os lutadores de demonstração ainda são bonecos provisórios em CSS. O importador inicial aceita ZIPs MUGEN, lê o DEF, verifica SFF/AIR e registra o personagem na seleção. **A renderização dos sprites SFF e as animações originais ainda não estão implementadas.**
 
 ## Como testar no iPhone
 
@@ -29,9 +30,9 @@ Os arquivos podem ser editados diretamente pelo GitHub no Safari ou no app GitHu
 
 ## Próximas etapas
 
-1. Melhorar o motor de luta e o comportamento da CPU.
-2. Trocar os bonecos provisórios por spritesheets reais.
-3. Criar o pipeline de conversão de personagens MUGEN (DEF, SFF, AIR, CMD e CNS).
+1. Converter sprites SFF para um formato renderizável no navegador.
+2. Ligar as animações AIR aos estados do motor de luta.
+3. Interpretar comandos e estados dos arquivos CMD/CNS.
 4. Adicionar cenários, efeitos, áudio, especiais e supers.
 5. Otimizar desempenho, memória e modo offline no iOS.
 
