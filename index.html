@@ -38,6 +38,7 @@
       <div class="arena">
         <div class="arena-glow"></div>
         <div class="floor"></div>
+        <canvas id="fight-canvas" width="320" height="240" aria-label="Personagens MUGEN" hidden></canvas>
         <div id="player" class="fighter player-fighter"><div class="shadow"></div><div class="body"><div class="head"></div><div class="torso"></div><div class="arm arm-back"></div><div class="arm arm-front"></div><div class="leg leg-back"></div><div class="leg leg-front"></div></div></div>
         <div id="enemy" class="fighter enemy-fighter"><div class="shadow"></div><div class="body"><div class="head"></div><div class="torso"></div><div class="arm arm-back"></div><div class="arm arm-front"></div><div class="leg leg-back"></div><div class="leg leg-front"></div></div></div>
         <div id="fight-message" class="fight-message">FIGHT!</div>
@@ -57,7 +58,9 @@
     </section>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://github.com/openkakutou/sff/releases/download/v0.12.2/wasm_exec.js" defer></script>
   <script src="./importer.js" defer></script>
+  <script src="./mugen-renderer.js" defer></script>
   <script src="./game.js" defer></script>
 </body>
 </html>
