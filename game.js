@@ -9,13 +9,17 @@
   let held = {left:false,right:false};
   let combo = 0, lastHit = 0, enemyTimer = 0, lastFrame = 0;
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
-  document.querySelectorAll(".pick").forEach(btn => btn.addEventListener("click", () => {
+  $("fighter-picks").addEventListener("click", ev => {
+    const btn = ev.target.closest(".pick");
+    if (!btn) return;
     selected = btn.dataset.fighter;
     document.querySelectorAll(".pick").forEach(x => x.classList.toggle("selected", x === btn));
-  }));
+    $("player-name").textContent = (btn.dataset.name || selected).toUpperCase().slice(0,18);
+  });
   $("start").addEventListener("click", () => {
     menu.classList.add("hidden"); battle.classList.remove("hidden");
-    $("player-name").textContent = selected.toUpperCase();
+    const selectedButton = document.querySelector(`.pick[data-fighter="${selected}"]`);
+    $("player-name").textContent = (selectedButton?.dataset.name || selected).toUpperCase().slice(0,18);
     reset(); running = true; showMessage("FIGHT!"); requestAnimationFrame(loop);
   });
   $("back-menu").addEventListener("click", () => { running = false; battle.classList.add("hidden"); menu.classList.remove("hidden"); });
