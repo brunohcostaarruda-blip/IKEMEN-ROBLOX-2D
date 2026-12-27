@@ -111,10 +111,14 @@
       });
       if(reach){
         attacker.attackDone=true;
+        attacker.attackDone=true;
+        if(!playerSide&&this.blocking){
+          defender.set(130,true);this.status.textContent="Defesa!";return;
+        }
         defender.hit=9;defender.set(5000,true);defender.x=Math.max(24,Math.min(296,defender.x+attacker.face*9));
         if(playerSide)this.eHp=Math.max(0,this.eHp-9);
-        else if(!this.blocking)this.pHp=Math.max(0,this.pHp-7);
-        this.bars();this.status.textContent=playerSide?"Golpe conectado!":(this.blocking?"Defesa!":"A CPU acertou!");
+        else this.pHp=Math.max(0,this.pHp-7);
+        this.bars();this.status.textContent=playerSide?"Golpe conectado!":"A CPU acertou!";
         if(this.pHp<=0||this.eHp<=0){this.running=false;this.say(this.eHp<=0?"VITÓRIA!":"DERROTA");}
       }
     }
@@ -171,7 +175,7 @@
     const meta=api.load(data.sffBytes);if(meta.error)throw new Error(meta.error);
     const groups=JSON.parse(meta.spriteGroups);
     for(const g of groups)for(const s of (g.sprites||g.images||[])){
-      const k=g.group+":"+(s.image??s.number),c=sprites.get(k);
+      const k=g.index+":"+s.image,c=sprites.get(k);
       if(c){c.axisX=s.axisX??(s.axis&&s.axis.x)??0;c.axisY=s.axisY??(s.axis&&s.axis.y)??0;}
     }
     return new Match(canvas,data.name,actions,sprites);
