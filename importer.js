@@ -27,16 +27,16 @@
     say("Lendo arquivo ZIP com o leitor compatível...");
     let reader;
     try {
-      if (!window.zip || !window.zip.ZipReader) throw new Error("O leitor ZIP não carregou. Abra com internet e tente novamente.");
-      reader = new window.zip.ZipReader(new window.zip.BlobReader(file));
-      const zipEntries = await reader.getEntries();
-      const entries = zipEntries.filter(entry => !entry.directory);
-      const find = ext => entries.find(entry => normalize(entry.filename).endsWith(ext));
-      const defEntry = find(".def");
-      if (!defEntry) throw new Error("O ZIP abriu, mas não encontrei o arquivo .DEF do personagem.");
+      if (!window.JSZip) throw new Error("O leitor ZIP não carregou. Abra o link no Safari com internet e tente novamente.");
+      const buffer = await file.arrayBuffer();
+      const zip = await window.JSZip.loadAsync(buffer, { checkCRC32: false });
+      const entries = Object.keys(zip.files).filter(path => !zip.files[path].dir);
+      const find = ext => entries.find(path => normalize(path).endsWith(ext));
+      const defPath = find(".def");
+      if (!defPath) throw new Error("O ZIP abriu, mas não encontrei o arquivo .DEF do personagem.");
 
-      const readText = async entry => entry.getData(new window.zip.TextWriter());
-      const defText = (await readText(defEntry)).replace(/^\uFEFF/, "");
+      const readText = async path => zip.file(path).async("string");
+      const defText = (await readText(defPath)).replace(/^\uFEFF/, "");
       const section = name => {
         const match = defText.match(new RegExp("\\[" + name + "\\]([\\s\\S]*?)(?=\\r?\\n\\s*\\[|$)", "i"));
         return match ? match[1] : "";
@@ -55,20 +55,20 @@
           return candidate === wanted || candidate.endsWith("/" + wanted);
         }) || null;
       };
-      const sffEntry = resolve(readValue(files, "sprite")) || find(".sff");
-      const airEntry = resolve(readValue(files, "anim")) || find(".air");
-      if (!sffEntry) throw new Error("Não encontrei o arquivo de sprites .SFF.");
-      if (!airEntry) throw new Error("Não encontrei o arquivo de animações .AIR.");
+      const sffPath = resolve(readValue(files, "sprite")) || find(".sff");
+      const airPath = resolve(readValue(files, "anim")) || find(".air");
+      if (!sffPath) throw new Error("Não encontrei o arquivo de sprites .SFF.");
+      if (!airPath) throw new Error("Não encontrei o arquivo de animações .AIR.");
 
-      const airText = (await readText(airEntry)).replace(/^\uFEFF/, "");
+      const airText = (await readText(airPath)).replace(/^\uFEFF/, "");
       const actions = new Set();
       const actionHeader = /^\s*\[\s*Begin\s+Action\s+(\d+)\s*\]\s*(?:;.*)?$/gim;
       for (const match of airText.matchAll(actionHeader)) actions.add(match[1]);
 
       const character = {
         id: "mugen-" + Date.now().toString(36), name, animations: actions.size,
-        files: entries.length, def: defEntry.filename, sff: sffEntry.filename,
-        air: airEntry.filename, importedAt: Date.now()
+        files: entries.length, def: defPath, sff: sffPath,
+        air: airPath, importedAt: Date.now()
       };
       const current = readRoster(); current.push(character);
       localStorage.setItem(KEY, JSON.stringify(current));
@@ -78,7 +78,7 @@
       const message = error && error.message ? error.message : "Falha ao ler o ZIP.";
       say(message, true);
     } finally {
-      if (reader) { try { await reader.close(); } catch {} }
+      
       input.value = "";
     }
   });
