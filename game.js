@@ -17,7 +17,8 @@
     const selectedButton = document.querySelector('.pick[data-fighter="' + CSS.escape(selected) + '"]');
     $("player-name").textContent = (selectedButton?.dataset.name || selected).toUpperCase().slice(0,18);
     if (selected.startsWith("mugen-")) {
-      running = false; status.textContent = "Carregando personagem...";
+      running = false; mugenMode = false; mugenMatch?.stop(); mugenMatch = null;
+      status.textContent = "Carregando personagem...";
       canvas.hidden = true; player.hidden = true; enemy.hidden = true;
       try {
         const data = await window.IKEMENCharacters.getCharacterData(selected);
@@ -34,7 +35,7 @@
         ctx.fillStyle = "#ff9aaa"; ctx.font = "bold 13px system-ui";
         ctx.textAlign = "center"; ctx.fillText("FALHA AO CARREGAR PERSONAGEM", 160, 105);
         ctx.fillStyle = "#ffffff"; ctx.font = "11px system-ui";
-        const words = detail.split(/\\s+/); let line = "", y = 128;
+        const words = detail.split(/\s+/); let line = "", y = 128;
         for (const word of words) { const next = line ? line + " " + word : word; if (ctx.measureText(next).width > 280) { ctx.fillText(line, 160, y); y += 16; line = word; } else line = next; }
         if (line) ctx.fillText(line, 160, y);
         running = false;
