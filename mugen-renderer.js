@@ -6,9 +6,25 @@
     decoderPromise = (async () => {
       if (typeof Go !== "function") throw new Error("O leitor de sprites não carregou.");
       const go = new Go();
-      const response = await fetch(WASM_URL);
-      if (!response.ok) throw new Error("Falha ao baixar o leitor de sprites: " + response.status);
-      const bytes = await response.arrayBuffer();
+      let bytes = null, lastError = "";
+      const sources = [
+        { url: "https://api.github.com/repos/openkakutou/sff/releases/assets/936179723", headers: { Accept: "application/octet-stream" } },
+        { url: WASM_URL, headers: {} }
+      ];
+      for (const source of sources) {
+        try {
+          const response = await fetch(source.url, { headers: source.headers, cache: "no-store" });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const candidate = await response.arrayBuffer();
+          const magic = new Uint8Array(candidate, 0, Math.min(4, candidate.byteLength));
+          if (magic.length !== 4 || magic[0] !== 0 || magic[1] !== 97 || magic[2] !== 115 || magic[3] !== 109) {
+            throw new Error("O servidor devolveu um arquivo que não é WASM (" + response.headers.get("content-type") + ").");
+          }
+          bytes = candidate;
+          break;
+        } catch (error) { lastError = error.message || String(error); }
+      }
+      if (!bytes) throw new Error("Não foi possível obter o leitor de sprites. " + lastError);
       const loaded = await WebAssembly.instantiate(bytes, go.importObject);
       go.run(loaded.instance).catch(() => {});
       for (let i = 0; i < 100; i++) {
