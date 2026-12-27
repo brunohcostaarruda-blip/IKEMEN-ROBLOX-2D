@@ -164,13 +164,14 @@ confirm.Activated:Connect(function()
     end
 end)
 
-player:GetAttributeChangedSignal("SelectedFighterId"):Connect(function()
-    local confirmedId = player:GetAttribute("SelectedFighterId")
+selectRequest.OnClientEvent:Connect(function(confirmedId: any)
     if typeof(confirmedId) == "string" and Catalog.Characters[confirmedId] then
         status.Text = "Lutador selecionado!"
         task.delay(0.8, function()
             if gui.Parent then gui.Enabled = false end
         end)
+    else
+        status.Text = "Não foi possível selecionar esse lutador."
     end
 end)
 
