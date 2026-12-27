@@ -51,7 +51,7 @@
         if (!ref) return null;
         const wanted = normalize(ref);
         return entries.find(entry => {
-          const candidate = normalize(entry.filename);
+          const candidate = normalize(entry);
           return candidate === wanted || candidate.endsWith("/" + wanted);
         }) || null;
       };
