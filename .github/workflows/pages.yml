@@ -27,6 +27,9 @@ jobs:
           test -f game.js
           test -f manifest.json
           test -f sw.js
+          node --check game.js
+          node --check importer.js
+          node --check mugen-renderer.js
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
