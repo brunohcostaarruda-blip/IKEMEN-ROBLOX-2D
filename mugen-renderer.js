@@ -65,12 +65,12 @@
   class Fighter {
     constructor(actions,sprites,x,face) {
       this.actions=actions; this.sprites=sprites; this.x=x; this.face=face;
-      this.action=0; this.index=0; this.tick=0; this.once=false; this.hit=0; this.guard=0;
+      this.action=0; this.index=0; this.tick=0; this.once=false; this.hit=0; this.guard=0; this.attackDone=false;
     }
     set(id,once=false) {
       if (!this.actions.has(id)) id=this.actions.has(0)?0:this.actions.keys().next().value;
       if (this.action===id && !once) return;
-      this.action=id; this.index=0; this.tick=0; this.once=once;
+      this.action=id; this.index=0; this.tick=0; this.once=once; this.attackDone=false;
     }
     get anim(){return this.actions.get(this.action)||this.actions.get(0);}
     get frame(){const a=this.anim;return a&&a.frames[Math.min(this.index,a.frames.length-1)];}
@@ -99,13 +99,18 @@
     hit(attacker,defender,playerSide){
       if(attacker.action===200)return;
       attacker.set(200,true);
+      this.checkAttack(attacker,defender,playerSide);
+    }
+    checkAttack(attacker,defender,playerSide){
+      if(attacker.action!==200||attacker.attackDone)return;
       const f=attacker.frame,dx=Math.abs(attacker.x-defender.x);
-      let reach=dx<58;
+      let reach=dx<54;
       if(f&&f.clsn1&&f.clsn1.length)reach=f.clsn1.some(b=>{
         const center=(b[0]+b[2])/2+f.x,range=Math.max(20,Math.abs(b[2]-b[0])/2);
         return Math.abs(attacker.x+center*attacker.face-defender.x)<range+22;
       });
       if(reach){
+        attacker.attackDone=true;
         defender.hit=9;defender.set(5000,true);defender.x=Math.max(24,Math.min(296,defender.x+attacker.face*9));
         if(playerSide)this.eHp=Math.max(0,this.eHp-9);
         else if(!this.blocking)this.pHp=Math.max(0,this.pHp-7);
@@ -114,11 +119,13 @@
       }
     }
     press(action,down){
-      if(!this.running||!down)return;
+      if(!this.running)return;
       if(action==="left"||action==="right"){
+        if(!down){if(this.p.action===20||this.p.action===21)this.p.set(0);return;}
         this.p.x=Math.max(24,Math.min(296,this.p.x+(action==="left"?-10:10)));
         this.p.set(action==="right"?20:21);
-      } else if(action==="jump")this.p.set(40,true);
+      } else if(!down)return;
+      else if(action==="jump")this.p.set(40,true);
       else if(action==="block"){this.blocking=true;this.p.guard=25;this.p.set(130,true);}
       else if(action==="attack")this.hit(this.p,this.e,true);
     }
@@ -126,7 +133,7 @@
       const p=this.p,e=this.e;p.face=p.x<=e.x?1:-1;e.face=-p.face;
       if(p.guard>0&&--p.guard===0)this.blocking=false;
       if(p.hit>0)p.hit--;if(e.hit>0)e.hit--;
-      p.advance();e.advance();this.cpuClock++;
+      p.advance();e.advance();this.checkAttack(p,e,true);this.checkAttack(e,p,false);this.cpuClock++;
       if(e.action!==200&&e.action!==5000){
         if(Math.abs(e.x-p.x)>62){e.x+=e.face*1.1;e.set(20);}
         else if(this.cpuClock>72){this.cpuClock=0;this.hit(e,p,false);}
