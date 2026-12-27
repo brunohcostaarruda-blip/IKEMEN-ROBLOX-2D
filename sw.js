@@ -1,5 +1,5 @@
-const CACHE = "ikemen-2d-v7";
-const FILES = ["./", "./index.html", "./style.css", "./game.js", "./importer.js", "./manifest.json", "./icon.svg"];
+const CACHE = "ikemen-2d-v8";
+const FILES = ["./", "./index.html", "./style.css", "./game.js", "./mugen-renderer.js", "./importer.js", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
   self.skipWaiting();
