@@ -97,8 +97,8 @@
 
   function addCard(character) {
     if (roster.querySelector('[data-fighter="' + CSS.escape(character.id) + '"]')) return;
-    const card = document.createElement("button");
-    card.type = "button"; card.className = "pick imported-pick";
+    const card = document.createElement("div");
+    card.setAttribute("role", "button"); card.tabIndex = 0; card.className = "pick imported-pick";
     card.dataset.fighter = character.id; card.dataset.name = character.name;
     const portrait = document.createElement("span"); portrait.className = "portrait";
     portrait.textContent = character.name.trim().charAt(0).toUpperCase() || "M";
