@@ -210,5 +210,5 @@
     if(!count)throw new Error("Não consegui decodificar os sprites do SFF. "+firstError);
     return new Match(canvas,data.name,actions,sprites);
   }
-  window.MUGENRenderer={create,parseAIR};
+  window.MUGENRenderer={create,parseAIR,async decodeSprites(sffBytes,requests){const api=await decoder();const meta=api.load(sffBytes);if(!meta||meta.error)throw new Error(meta?.error||'Falha ao ler SFF.');const decoded=api.resolveSprites(sffBytes,requests,null);return decoded.map(canvasFor);}};
 })();
