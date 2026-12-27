@@ -3,6 +3,7 @@
   const input = $("character-file"), button = $("import-character"), testButton = $("test-kfm"), status = $("import-status"), roster = $("fighter-picks");
   const KEY = "ikemen-imported-roster-v1";
   const DB_NAME = "ikemen-character-files";
+  const DISMISSED_KFM = "ikemen-kfm-dismissed-v1";
   const say = (message, error=false) => { status.textContent = message; status.style.color = error ? "#ff9aaa" : "#a9e8d9"; };
   const readRoster = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
   const normalize = path => String(path || "").replace(/\\/g, "/").replace(/^\.\//, "").toLowerCase();
@@ -18,6 +19,19 @@
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error("Não foi possível abrir o armazenamento do personagem."));
     });
+  }
+
+  async function deleteArchive(id) {
+    const db = await openDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("archives", "readwrite");
+        tx.objectStore("archives").delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Não foi possível apagar os arquivos."));
+        tx.onabort = () => reject(tx.error || new Error("A exclusão foi cancelada."));
+      });
+    } finally { db.close(); }
   }
 
   async function saveArchive(id, name, buffer) {
@@ -90,7 +104,23 @@
     portrait.textContent = character.name.trim().charAt(0).toUpperCase() || "M";
     const name = document.createElement("b"); name.textContent = character.name;
     const details = document.createElement("small"); details.textContent = character.animations + " ações • ZIP salvo";
-    card.append(portrait, name, details); roster.append(card);
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "delete-character"; remove.textContent = "✕";
+    remove.setAttribute("aria-label", "Excluir " + character.name);
+    remove.addEventListener("click", async ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      if (!window.confirm("Excluir " + character.name + " deste aparelho?")) return;
+      remove.disabled = true;
+      try {
+        await deleteArchive(character.id);
+        localStorage.setItem(KEY, JSON.stringify(readRoster().filter(item => item.id !== character.id)));
+        if (character.id === "mugen-kfm") localStorage.setItem(DISMISSED_KFM, "1");
+        card.remove();
+        window.dispatchEvent(new CustomEvent("ikemen:character-deleted", { detail: { id: character.id } }));
+        say(character.name + " foi excluído do aparelho.");
+      } catch (error) { remove.disabled = false; say(error?.message || "Não foi possível excluir.", true); }
+    });
+    card.append(portrait, name, details, remove); roster.append(card);
   }
 
   readRoster().forEach(addCard);
@@ -172,9 +202,10 @@
     say("Kung Fu Man pronto. Selecione KFM e toque em COMEÇAR LUTA.");
   }
 
-  ensureBundledKfm().catch(error => say("Falha ao preparar KFM: " + (error?.message || error), true));
+  if (localStorage.getItem(DISMISSED_KFM) !== "1") ensureBundledKfm().catch(error => say("Falha ao preparar KFM: " + (error?.message || error), true));
 
   if (testButton) testButton.addEventListener("click", async () => {
+    localStorage.removeItem(DISMISSED_KFM);
     testButton.disabled = true;
     say("Baixando o Kung Fu Man de teste do próprio projeto...");
     try {
