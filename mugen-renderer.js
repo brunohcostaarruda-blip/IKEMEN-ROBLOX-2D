@@ -165,19 +165,33 @@
   async function create(data,canvas){
     const api=await decoder(),actions=parseAIR(data.airText);
     if(!actions.size||!actions.has(0))throw new Error("Não encontrei a animação parada (Action 0) no AIR.");
-    const requests=[],seen=new Set();
-    for(const a of actions.values())for(const f of a.frames){const k=f.group+":"+f.image;if(!seen.has(k)){seen.add(k);requests.push([f.group,f.image]);}}
-    const decoded=api.resolveSprites(data.sffBytes,requests,data.paletteBytes||null);
-    if(!decoded||decoded.length!==requests.length)throw new Error("Falha ao decodificar o SFF.");
-    const sprites=new Map();let count=0;
-    for(let i=0;i<requests.length;i++){const c=canvasFor(decoded[i]);if(c){sprites.set(requests[i][0]+":"+requests[i][1],c);count++;}}
-    if(!count)throw new Error("O SFF não contém sprites que o leitor consiga exibir.");
-    const meta=api.load(data.sffBytes);if(meta.error)throw new Error(meta.error);
-    const groups=JSON.parse(meta.spriteGroups);
-    for(const g of groups)for(const s of (g.sprites||g.images||[])){
-      const k=g.index+":"+s.image,c=sprites.get(k);
-      if(c){c.axisX=s.axisX??(s.axis&&s.axis.x)??0;c.axisY=s.axisY??(s.axis&&s.axis.y)??0;}
+    const meta=api.load(data.sffBytes);
+    if(!meta||meta.error)throw new Error(meta?.error||"O leitor não conseguiu analisar o arquivo SFF.");
+    let groups;
+    try { groups=JSON.parse(meta.spriteGroups||"[]"); }
+    catch (_) { throw new Error("O leitor retornou metadados SFF inválidos."); }
+    const spriteMeta=new Map();
+    for(const group of groups)for(const sprite of (group.sprites||[])){
+      spriteMeta.set(sprite.group+":"+sprite.image,sprite);
     }
+    const requests=[],seen=new Set();
+    for(const a of actions.values())for(const f of a.frames){
+      const k=f.group+":"+f.image;
+      if(!seen.has(k)&&spriteMeta.has(k)){seen.add(k);requests.push([f.group,f.image]);}
+    }
+    if(!requests.length)throw new Error("Nenhuma imagem usada pelo AIR foi encontrada no SFF.");
+    const decoded=api.resolveSprites(data.sffBytes,requests,data.paletteBytes||null);
+    if(!decoded||decoded.length!==requests.length)throw new Error("O leitor SFF falhou ao devolver os sprites.");
+    const sprites=new Map();let count=0,firstError="";
+    for(let i=0;i<requests.length;i++){
+      const result=decoded[i],c=canvasFor(result);
+      if(c){
+        const metaSprite=spriteMeta.get(requests[i][0]+":"+requests[i][1]);
+        c.axisX=metaSprite?.axisX??0;c.axisY=metaSprite?.axisY??0;
+        sprites.set(requests[i][0]+":"+requests[i][1],c);count++;
+      } else if(result?.error&&!firstError) firstError=result.error;
+    }
+    if(!count)throw new Error("Não consegui decodificar os sprites do SFF. "+firstError);
     return new Match(canvas,data.name,actions,sprites);
   }
   window.MUGENRenderer={create,parseAIR};
