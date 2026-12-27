@@ -2,22 +2,28 @@
 
 The repository stores source files. It does not automatically create Roblox Instances from folders.
 
-## First movement prototype
+## 1. Movement prototype
 
-1. Open Roblox Studio and create a new Baseplate experience.
-2. In Explorer, create a Folder named `Shared` under `ReplicatedStorage`.
-3. Create a `ModuleScript` named `Config` inside `ReplicatedStorage/Shared`; paste the contents of `src/ReplicatedStorage/Shared/Config.lua`.
-4. In `StarterPlayer > StarterPlayerScripts`, create a `LocalScript` named `Fighter2D`; paste the contents of `src/StarterPlayer/StarterPlayerScripts/Fighter2D.client.lua`.
-5. Press Play. Use A/D or the arrow keys to move, Space to jump. Touch devices receive on-screen movement and jump action buttons.
-6. For a useful test arena, add a wide anchored floor and keep the spawn point near the center.
+1. Create a new Baseplate experience in Roblox Studio.
+2. Under `ReplicatedStorage`, create a Folder named `Shared`.
+3. Inside `Shared`, create ModuleScripts named `Config` and `CombatConfig`. Paste the matching files from `src/ReplicatedStorage/Shared/`.
+4. Under `StarterPlayer > StarterPlayerScripts`, create LocalScripts named `Fighter2D` and `BasicAttack`. Paste the matching files from `src/StarterPlayer/StarterPlayerScripts/`.
+5. Under `ServerScriptService`, create a Folder named `Combat`. Inside it, create a Script named `CombatServer` and paste `src/ServerScriptService/Combat/CombatServer.server.lua`.
+6. Press Play. Move with A/D or arrow keys, jump with Space, and attack with J. Touch devices receive on-screen action buttons.
+7. Add a wide anchored floor and place the spawn point near its center.
 
-## Prototype limitations
+## 2. Basic attack prototype
 
-- This is an early local movement/camera prototype, not a finished fighting game.
-- The current script is client-side and is not suitable for authoritative competitive movement.
-- The depth lane is fixed at `Config.LaneZ`; arena geometry should be arranged around that lane.
-- Character animations, attacks, blocking, hit reactions, health, round flow, and multiplayer synchronization are not implemented yet.
+The client sends only an attack request. The server enforces a cooldown, creates a spatial query, finds nearby character models, and applies damage. The client does not choose the target or damage amount.
+
+## Current limitations
+
+- This is an early prototype, not a finished fighting game.
+- Character animations, hitstun, blocking, combo chains, health UI, rounds, and polished arena boundaries are not implemented.
+- The initial movement script is a prototype and still needs playtesting and refinement in Roblox Studio.
+- Do not treat client-owned character physics as fully cheat-proof; competitive movement will need additional server-side validation.
+- The GitHub repository stores source code. Roblox Studio is required to assemble, run, test, and publish the experience.
 
 ## Next milestone
 
-Move combat state and hit validation to server scripts, then add a basic attack with a server-validated hitbox and a visible health display.
+Add attack animation and hit reactions, then health bars and a proper side-view arena.
