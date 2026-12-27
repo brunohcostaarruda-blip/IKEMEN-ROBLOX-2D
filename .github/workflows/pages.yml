@@ -20,6 +20,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Download local WebAssembly sprite reader
+        run: |
+          mkdir -p vendor
+          curl --fail --location --retry 3 --retry-all-errors \
+            https://github.com/openkakutou/sff/releases/download/v0.12.2/sff.wasm \
+            --output vendor/sff.wasm
+          curl --fail --location --retry 3 --retry-all-errors \
+            https://github.com/openkakutou/sff/releases/download/v0.12.2/wasm_exec.js \
+            --output vendor/wasm_exec.js
+          test "$(head -c 4 vendor/sff.wasm | od -An -t x1 | tr -d ' \n')" = "0061736d"
+          test -s vendor/wasm_exec.js
       - name: Validate PWA files
         run: |
           test -f index.html
