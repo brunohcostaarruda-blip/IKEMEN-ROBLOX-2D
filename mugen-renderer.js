@@ -23,24 +23,24 @@
   function parseAIR(text) {
     const actions = new Map();
     let action = null, boxes = null, boxName = "";
-    for (const raw of text.replace(/^\\uFEFF/, "").split(/\\r?\\n/)) {
+    for (const raw of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
       const line = raw.replace(/;.*/, "").trim();
       if (!line) continue;
-      let m = line.match(/^\\[\\s*Begin\\s+Action\\s+(\\d+)\\s*\\]$/i);
+      let m = line.match(/^\[\s*Begin\s+Action\s+(\d+)\s*\]$/i);
       if (m) {
         action = { id: +m[1], frames: [], loopStart: -1, clsn1Default: [], clsn2Default: [] };
         actions.set(action.id, action); boxes = null; boxName = ""; continue;
       }
       if (!action) continue;
       if (/^LoopStart$/i.test(line)) { action.loopStart = action.frames.length; continue; }
-      m = line.match(/^Clsn([12])Default\\s*:/i);
+      m = line.match(/^Clsn([12])Default\s*:/i);
       if (m) { boxName = "clsn" + m[1] + "Default"; boxes = action[boxName]; continue; }
-      m = line.match(/^Clsn([12])\\s*:/i);
+      m = line.match(/^Clsn([12])\s*:/i);
       if (m) { boxName = "clsn" + m[1]; boxes = []; action._boxes = action._boxes || {}; action._boxes[boxName] = boxes; continue; }
-      m = line.match(/^Clsn[12]\\[\\s*\\d+\\s*\\]\\s*=\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)/i);
+      m = line.match(/^Clsn[12]\[\s*\d+\s*\]\s*=\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)/i);
       if (m && boxes) { boxes.push([+m[1],+m[2],+m[3],+m[4]]); continue; }
       const f = line.split(",").map(v => v.trim());
-      if (f.length >= 5 && f.slice(0,5).every(v => /^-?\\d+$/.test(v))) {
+      if (f.length >= 5 && f.slice(0,5).every(v => /^-?\d+$/.test(v))) {
         action.frames.push({
           group:+f[0], image:+f[1], x:+f[2], y:+f[3], time:+f[4], flip:(f[5]||"").toUpperCase(),
           clsn1: action._boxes && action._boxes.clsn1 ? action._boxes.clsn1.slice() : action.clsn1Default.slice(),
