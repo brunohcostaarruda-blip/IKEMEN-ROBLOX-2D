@@ -29,6 +29,7 @@ selectRequest.OnServerEvent:Connect(function(player: Player, characterId: any)
     if not isValidCharacter(characterId) then return end
 
     player:SetAttribute("SelectedFighterId", characterId)
+    selectRequest:FireClient(player, characterId)
 end)
 
 Players.PlayerAdded:Connect(function(player)
