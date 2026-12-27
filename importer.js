@@ -46,6 +46,41 @@
     }
   };
 
+  window.IKEMENCharacters.getCharacterData = async function(id) {
+    const saved = await window.IKEMENCharacters.getArchive(id);
+    if (!saved || !saved.buffer) throw new Error("O ZIP deste personagem não está salvo neste aparelho. Importe novamente.");
+    const zip = await window.JSZip.loadAsync(saved.buffer);
+    const entries = Object.keys(zip.files).filter(path => !zip.files[path].dir);
+    const norm = path => String(path || "").replace(/\\/g, "/").toLowerCase();
+    const find = ref => {
+      if (!ref) return null;
+      const wanted = norm(ref);
+      return entries.find(path => norm(path) === wanted || norm(path).endsWith("/" + wanted)) || null;
+    };
+    const meta = readRoster().find(item => item.id === id);
+    const defPath = find(meta && meta.def) || entries.find(path => norm(path).endsWith(".def"));
+    if (!defPath) throw new Error("Não encontrei o DEF dentro do ZIP.");
+    const defText = await zip.file(defPath).async("string");
+    const sections = {}; let current = "";
+    for (const raw of defText.split(/\r?\n/)) {
+      const line = raw.replace(/;.*/, "").trim();
+      const m = line.match(/^\[([^\]]+)\]$/);
+      if (m) { current = m[1].toLowerCase(); sections[current] = {}; continue; }
+      const p = line.match(/^([\w.-]+)\s*=\s*(.*?)\s*$/);
+      if (p && current) sections[current][p[1].toLowerCase()] = p[2].replace(/^["']|["']$/g, "");
+    }
+    const files = sections.files || {};
+    const airPath = find(files.anim) || entries.find(path => norm(path).endsWith(".air"));
+    const sffPath = find(files.sprite) || entries.find(path => norm(path).endsWith(".sff"));
+    if (!airPath || !sffPath) throw new Error("O ZIP precisa conter os arquivos AIR e SFF.");
+    const airText = await zip.file(airPath).async("string");
+    const sffBytes = await zip.file(sffPath).async("uint8array");
+    let paletteBytes = null;
+    const palPath = find(files.pal1);
+    if (palPath) paletteBytes = await zip.file(palPath).async("uint8array");
+    return { name: (meta && meta.name) || (sections.info && (sections.info.displayname || sections.info.name)) || "MUGEN", airText, sffBytes, paletteBytes };
+  };
+
   function addCard(character) {
     if (roster.querySelector('[data-fighter="' + CSS.escape(character.id) + '"]')) return;
     const card = document.createElement("button");
@@ -106,7 +141,7 @@
     current.push(character);
     localStorage.setItem(KEY, JSON.stringify(current));
     addCard(character);
-    say(name + " carregado: " + entries.length + " arquivos, " + actions.size + " ações. ZIP guardado neste aparelho. Os sprites originais ainda precisam ser ligados ao renderizador.");
+    say(name + " carregado: " + entries.length + " arquivos, " + actions.size + " ações. ZIP guardado. Selecione o personagem e comece a luta para jogar com os sprites originais.");
     window.dispatchEvent(new CustomEvent("ikemen:character-imported", { detail: character }));
     return character;
   }
