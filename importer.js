@@ -157,6 +157,23 @@
     } finally { input.value = ""; }
   });
 
+  async function ensureBundledKfm() {
+    const existing = readRoster().find(item => item.id === "mugen-kfm");
+    if (existing) {
+      try {
+        const saved = await window.IKEMENCharacters.getArchive("mugen-kfm");
+        if (saved && saved.buffer) return;
+      } catch (_) {}
+    }
+    say("Preparando Kung Fu Man para seleção...");
+    const response = await fetch("./characters/kfm.zip", { cache: "no-store" });
+    if (!response.ok) throw new Error("Não consegui baixar o KFM do projeto (" + response.status + ").");
+    await importBuffer(await response.arrayBuffer(), "kfm.zip");
+    say("Kung Fu Man pronto. Selecione KFM e toque em COMEÇAR LUTA.");
+  }
+
+  ensureBundledKfm().catch(error => say("Falha ao preparar KFM: " + (error?.message || error), true));
+
   if (testButton) testButton.addEventListener("click", async () => {
     testButton.disabled = true;
     say("Baixando o Kung Fu Man de teste do próprio projeto...");
