@@ -1,5 +1,5 @@
 (() => {
-  const WASM_URL = "https://github.com/openkakutou/sff/releases/download/v0.12.2/sff.wasm";
+  const WASM_URL = "./vendor/sff.wasm";
   let decoderPromise;
   async function decoder() {
     if (decoderPromise) return decoderPromise;
@@ -7,10 +7,7 @@
       if (typeof Go !== "function") throw new Error("O leitor de sprites não carregou.");
       const go = new Go();
       let bytes = null, lastError = "";
-      const sources = [
-        { url: "https://api.github.com/repos/openkakutou/sff/releases/assets/936179723", headers: { Accept: "application/octet-stream" } },
-        { url: WASM_URL, headers: {} }
-      ];
+      const sources = [{ url: WASM_URL, headers: {} }];
       for (const source of sources) {
         try {
           const response = await fetch(source.url, { headers: source.headers, cache: "no-store" });
