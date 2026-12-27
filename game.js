@@ -25,8 +25,18 @@
         mugenMatch = await window.MUGENRenderer.create(data, canvas);
         canvas.hidden = false; mugenMode = true; running = true;
       } catch (error) {
-        canvas.hidden = true; player.hidden = false; enemy.hidden = false;
-        status.textContent = error?.message || "Não foi possível carregar o personagem.";
+        canvas.hidden = false; player.hidden = true; enemy.hidden = true;
+        const detail = error?.message || String(error) || "Falha desconhecida.";
+        status.textContent = "ERRO AO CARREGAR: " + detail;
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#090b14"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ff9aaa"; ctx.font = "bold 13px system-ui";
+        ctx.textAlign = "center"; ctx.fillText("FALHA AO CARREGAR PERSONAGEM", 160, 105);
+        ctx.fillStyle = "#ffffff"; ctx.font = "11px system-ui";
+        const words = detail.split(/\\s+/); let line = "", y = 128;
+        for (const word of words) { const next = line ? line + " " + word : word; if (ctx.measureText(next).width > 280) { ctx.fillText(line, 160, y); y += 16; line = word; } else line = next; }
+        if (line) ctx.fillText(line, 160, y);
         running = false;
       }
       return;
