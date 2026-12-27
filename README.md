@@ -45,3 +45,5 @@ A pasta `src/` contém o protótipo anterior em Luau para Roblox. Ela foi mantid
 - O PWA é um app web instalável pela Tela de Início, não um IPA nativo da App Store.
 - A primeira versão é um protótipo e ainda não contém personagens MUGEN reais.
 - O funcionamento offline depende de o site ter sido aberto online ao menos uma vez e de os recursos terem sido armazenados no cache.
+
+Última atualização do renderizador de personagens MUGEN e integração de batalha no navegador.
