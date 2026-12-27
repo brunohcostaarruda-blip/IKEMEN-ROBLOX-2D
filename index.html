@@ -16,10 +16,13 @@
       <div class="eyebrow">PROJETO 2D • PROTÓTIPO</div>
       <h1>IKEMEN <span>2D</span></h1>
       <p class="subtitle">Luta clássica. Controles na tela. Feito para iPhone.</p>
-      <div class="fighter-picks">
+      <div class="fighter-picks" id="fighter-picks">
         <button class="pick selected" data-fighter="sora"><span class="portrait portrait-blue">S</span><b>Sora</b><small>Equilibrado</small></button>
         <button class="pick" data-fighter="kage"><span class="portrait portrait-red">K</span><b>Kage</b><small>Pesado</small></button>
       </div>
+      <button id="import-character" class="secondary">＋ IMPORTAR PERSONAGEM MUGEN (.ZIP)</button>
+      <input id="character-file" type="file" accept=".zip,application/zip" hidden>
+      <p id="import-status" class="import-status" role="status">Importe um ZIP com os arquivos DEF, SFF e AIR do personagem.</p>
       <button id="start" class="primary">COMEÇAR LUTA</button>
       <p class="hint">Personagens provisórios — ainda não são imports MUGEN.</p>
       <p id="install-note" class="install-note">No Safari: Compartilhar → Adicionar à Tela de Início.</p>
@@ -52,6 +55,8 @@
       <div class="battle-bottom"><span id="status">Toque em GOLPE para atacar</span><button id="back-menu">MENU</button></div>
     </section>
   </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="./importer.js" defer></script>
   <script src="./game.js" defer></script>
 </body>
 </html>
