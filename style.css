@@ -16,3 +16,8 @@
 .screenpack-banner img{max-width:100%;max-height:54px;object-fit:contain;image-rendering:pixelated}
 .screenpack-loaded .eyebrow:after{content:" • SCREENPACK IKEMEN GO";color:#ffe28a;letter-spacing:1px}
 @media(max-height:650px){.screenpack-banner{height:38px;margin-bottom:5px}.screenpack-banner img{max-height:35px}.fighter-picks{max-height:27vh}.pick{min-height:112px}.pick .portrait{width:58px;height:58px}.subtitle{margin-bottom:12px}}
+
+/* Imported character management */
+.pick.imported-pick{position:relative;padding-bottom:27px}
+.delete-character{position:absolute;top:5px;right:5px;width:25px;height:25px;padding:0;border:1px solid #ff7186;border-radius:7px;background:#5b1d31;color:#fff;font-size:13px;line-height:1;z-index:3}
+.delete-character:disabled{opacity:.45}
