@@ -112,8 +112,8 @@ jobs:
           add_char = "func (s *Select) AddChar(def string) *SelectChar {"
           if add_char not in s:
               raise SystemExit("Não encontrei AddChar para ativar o pré-carregamento progressivo.")
-          if add_char + "\\n\\tsys.cfg.Config.BootLoadingMode = 1" not in s:
-              s = s.replace(add_char, add_char + "\\n\\t// Use progressive asset loading in the browser to avoid retaining full character SFFs during selection.\\n\\tsys.cfg.Config.BootLoadingMode = 1", 1)
+          if add_char + "\n\tsys.cfg.Config.BootLoadingMode = 1" not in s:
+              s = s.replace(add_char, add_char + "\n\t// Use progressive asset loading in the browser to avoid retaining full character SFFs during selection.\n\tsys.cfg.Config.BootLoadingMode = 1", 1)
           before = "\t\tif l.err = p.load(cdef); l.err != nil {"
           after = "\t\t// Reclaim temporary allocations before loading a large character SFF.\n\t\truntime.GC()\n" + before
           if before not in s:
