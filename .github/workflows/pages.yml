@@ -37,32 +37,29 @@ jobs:
           echo "Formato recebido:"
           file /tmp/gojo.zip
           python3 -c 'from pathlib import Path; print("Assinatura:", Path("/tmp/gojo.zip").read_bytes()[:16].hex())'
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          stage=/tmp/gojo-stage
+          dest=chars/Gojo_Limitless
+          rm -rf "$stage" "$dest"
+          mkdir -p "$stage"
+          7z x -y "-o$stage" /tmp/gojo.zip
           python3 - <<'PY'
           from pathlib import Path
-          from zipfile import ZipFile
           import shutil
-          zpath = Path("/tmp/gojo.zip")
           stage = Path("/tmp/gojo-stage")
           dest = Path("chars/Gojo_Limitless")
-          shutil.rmtree(stage, ignore_errors=True)
-          shutil.rmtree(dest, ignore_errors=True)
-          stage.mkdir()
-          with ZipFile(zpath) as z:
-              names = [n for n in z.namelist() if n and not n.endswith("/")]
-              roots = {Path(n).parts[0] for n in names if len(Path(n).parts) > 1}
-              strip = next(iter(roots)) if len(roots) == 1 and all(len(Path(n).parts) > 1 for n in names) else None
-              for n in names:
-                  p = Path(n)
-                  if p.is_absolute() or ".." in p.parts:
-                      raise SystemExit("Caminho inseguro no ZIP: " + n)
-                  rel = Path(*p.parts[1:]) if strip else p
-                  out = stage / rel
-                  out.parent.mkdir(parents=True, exist_ok=True)
-                  with z.open(n) as src, out.open("wb") as dst:
-                      shutil.copyfileobj(src, dst)
+          files = [p for p in stage.rglob("*") if p.is_file()]
+          if not files:
+              raise SystemExit("O arquivo compactado não contém arquivos.")
+          roots = {p.relative_to(stage).parts[0] for p in files}
+          if len(roots) == 1:
+              root = stage / next(iter(roots))
+              if root.is_dir():
+                  stage = root
           defs = sorted(stage.rglob("*.def"))
           if not defs:
-              raise SystemExit("ZIP do Gojo não contém arquivo .def.")
+              raise SystemExit("Arquivo do Gojo não contém arquivo .def.")
           main = next((p for p in defs if len(p.relative_to(stage).parts) == 1), defs[0])
           rel = main.relative_to(stage).as_posix()
           shutil.copytree(stage, dest)
