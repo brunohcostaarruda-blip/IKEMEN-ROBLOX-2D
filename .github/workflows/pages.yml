@@ -34,6 +34,9 @@ jobs:
           set -euo pipefail
           mkdir -p chars
           curl -fL --retry 3 --retry-delay 2 "https://github.com/brunohcostaarruda-blip/IKEMEN-ROBLOX-2D/releases/download/Char/Gojo.Limitless.zip" -o /tmp/gojo.zip
+          echo "Formato recebido:"
+          file /tmp/gojo.zip
+          python3 -c 'from pathlib import Path; print("Assinatura:", Path("/tmp/gojo.zip").read_bytes()[:16].hex())'
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
