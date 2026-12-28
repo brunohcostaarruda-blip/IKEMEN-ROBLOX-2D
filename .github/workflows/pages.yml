@@ -135,6 +135,22 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Bound pending sprite texture uploads
+        working-directory: ikemen-source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/system.go")
+          s = p.read_text()
+          old = "mainThreadTask:   make(chan func(), 65536),"
+          new = "mainThreadTask:   make(chan func(), 256),"
+          if old not in s:
+              raise SystemExit("Não encontrei a fila de tarefas da thread gráfica.")
+          s = s.replace(old, new, 1)
+          p.write_text(s)
+          print("Fila de uploads gráficos limitada a 256 tarefas pendentes.")
+          PY
+
       - name: Collect temporary SFF decode memory
         working-directory: ikemen-source
         run: |
