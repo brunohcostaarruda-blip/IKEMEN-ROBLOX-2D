@@ -105,7 +105,7 @@
     const name = document.createElement("b"); name.textContent = character.name;
     const details = document.createElement("small"); details.textContent = character.animations + " ações • ZIP salvo";
     const remove = document.createElement("button");
-    remove.type = "button"; remove.className = "delete-character"; remove.textContent = "✕";
+    remove.type = "button"; remove.className = "delete-character"; remove.textContent = "APAGAR";
     remove.setAttribute("aria-label", "Excluir " + character.name);
     remove.addEventListener("click", async ev => {
       ev.preventDefault(); ev.stopPropagation();
