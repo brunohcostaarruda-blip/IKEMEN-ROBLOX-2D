@@ -28,6 +28,65 @@ jobs:
           ref: upstream-wasm-port
           path: ikemen-source
 
+      - name: Integrate Gojo as a built-in character
+        working-directory: ikemen-source
+        run: |
+          set -euo pipefail
+          mkdir -p chars
+          curl -fL --retry 3 --retry-delay 2 "https://github.com/brunohcostaarruda-blip/IKEMEN-ROBLOX-2D/releases/download/Char/Gojo.Limitless.zip" -o /tmp/gojo.zip
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+          zpath = Path("/tmp/gojo.zip")
+          stage = Path("/tmp/gojo-stage")
+          dest = Path("chars/Gojo_Limitless")
+          shutil.rmtree(stage, ignore_errors=True)
+          shutil.rmtree(dest, ignore_errors=True)
+          stage.mkdir()
+          with ZipFile(zpath) as z:
+              names = [n for n in z.namelist() if n and not n.endswith("/")]
+              roots = {Path(n).parts[0] for n in names if len(Path(n).parts) > 1}
+              strip = next(iter(roots)) if len(roots) == 1 and all(len(Path(n).parts) > 1 for n in names) else None
+              for n in names:
+                  p = Path(n)
+                  if p.is_absolute() or ".." in p.parts:
+                      raise SystemExit("Caminho inseguro no ZIP: " + n)
+                  rel = Path(*p.parts[1:]) if strip else p
+                  out = stage / rel
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(n) as src, out.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+          defs = sorted(stage.rglob("*.def"))
+          if not defs:
+              raise SystemExit("ZIP do Gojo não contém arquivo .def.")
+          main = next((p for p in defs if len(p.relative_to(stage).parts) == 1), defs[0])
+          rel = main.relative_to(stage).as_posix()
+          shutil.copytree(stage, dest)
+          Path("/tmp/gojo-def.txt").write_text(rel)
+          print("DEF encontrado:", rel)
+          PY
+          git clone --depth=1 -b master https://github.com/ikemen-engine/Ikemen-GO-Screenpack.git build/screenpack
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build/screenpack/data/select.def")
+          entry = "Gojo_Limitless/" + Path("/tmp/gojo-def.txt").read_text().strip()
+          s = p.read_text()
+          if entry not in s:
+              s = s.replace("[Characters]", "[Characters]\n" + entry, 1)
+              p.write_text(s)
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build/wasm/build_web.sh")
+          s = p.read_text()
+          old = 'zip -q -r "$OUT/content.zip" data external font \\'
+          new = 'zip -q -r "$OUT/content.zip" data external font chars \\'
+          if old not in s:
+              raise SystemExit("Não localizei a linha de empacotamento do content.zip.")
+          p.write_text(s.replace(old, new, 1))
+          PY
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
