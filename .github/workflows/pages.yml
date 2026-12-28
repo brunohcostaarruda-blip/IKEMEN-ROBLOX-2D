@@ -77,11 +77,6 @@ jobs:
           print("DEF encontrado e normalizado:", rel)
           PY
           git clone --depth=1 -b master https://github.com/ikemen-engine/Ikemen-GO-Screenpack.git build/screenpack
-          # The Web build packages the screenpack overlay (not the repo-root chars/ folder).
-          # Put Gojo inside that overlay so both the character files and select.def
-          # entry are included in content.zip.
-          mkdir -p build/screenpack/chars
-          cp -a chars/Gojo_Limitless build/screenpack/chars/
           python3 - <<'PY'
           from pathlib import Path
           p = Path("build/screenpack/data/select.def")
@@ -91,16 +86,6 @@ jobs:
               s = s.replace("[Characters]", "[Characters]\n" + entry, 1)
               p.write_text(s)
           PY
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("build/wasm/build_web.sh")
-          s = p.read_text()
-          old = 'zip -q -r "$OUT/content.zip" data external font \\'
-          new = 'zip -q -r "$OUT/content.zip" data external font chars \\'
-          if old not in s:
-              raise SystemExit("Não localizei a linha de empacotamento do content.zip.")
-          p.write_text(s.replace(old, new, 1))
-          PY
 
       - name: Reduce memory pressure while loading characters
         working-directory: ikemen-source
@@ -109,11 +94,6 @@ jobs:
           from pathlib import Path
           p = Path("src/system.go")
           s = p.read_text()
-          add_char = "func (s *Select) AddChar(def string) *SelectChar {"
-          if add_char not in s:
-              raise SystemExit("Não encontrei AddChar para ativar o pré-carregamento progressivo.")
-          if add_char + "\n\tsys.cfg.Config.BootLoadingMode = 1" not in s:
-              s = s.replace(add_char, add_char + "\n\t// Use progressive asset loading in the browser to avoid retaining full character SFFs during selection.\n\tsys.cfg.Config.BootLoadingMode = 1", 1)
           before = "\t\tif l.err = p.load(cdef); l.err != nil {"
           after = "\t\t// Reclaim temporary allocations before loading a large character SFF.\n\t\truntime.GC()\n" + before
           if before not in s:
@@ -125,6 +105,24 @@ jobs:
           s = s.replace(compile_marker, "\n\t\t// Release temporary allocations from SFF/DEF loading before state compilation.\n\t\truntime.GC()\n" + compile_marker, 1)
           p.write_text(s)
           print("GC inserido antes e depois do carregamento de cada personagem.")
+          PY
+
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build/wasm/main.js")
+          s = p.read_text()
+          marker = "\\t\\t// User-supplied game overlay (loader.js): mounts a zip stored in"
+          addition = (
+              "\\t\\t// Mount Gojo's separate archive at the original chars/ path.\\n"
+              "\\t\\t// File bodies remain lazy and are fetched only when IKEMEN opens them.\\n"
+              "\\t\\tconst gojoMount = await mountZipIndex(\\"gojo.zip\\", \\"/ikemen\\");\\n"
+              "\\t\\tconsole.log(\\"fs: separate Gojo archive mounted, lazy=\\" + !!gojoMount.lazy);\\n\\n"
+          )
+          if marker not in s:
+              raise SystemExit("Não encontrei o ponto de montagem dos arquivos adicionais.")
+          if "separate Gojo archive" not in s:
+              s = s.replace(marker, addition + marker, 1)
+          p.write_text(s)
           PY
 
       - name: Set up Go
@@ -142,6 +140,15 @@ jobs:
         run: |
           go version
           ./build/build.sh Web
+
+      - name: Package Gojo as a separate on-demand archive
+        working-directory: ikemen-source
+        run: |
+          set -euo pipefail
+          out="bin/Ikemen_GO-Web"
+          test -d chars/Gojo_Limitless
+          (cd chars && zip -q -r "$GITHUB_WORKSPACE/ikemen-source/$out/gojo.zip" Gojo_Limitless)
+          echo "Gojo separado: $(du -h "$out/gojo.zip" | cut -f1)"
 
       - name: Remove previous browser cache and imported game state
         run: |
