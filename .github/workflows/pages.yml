@@ -102,6 +102,26 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Reduce memory pressure while loading characters
+        working-directory: ikemen-source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/system.go")
+          s = p.read_text()
+          before = "\t\tif l.err = p.load(cdef); l.err != nil {"
+          after = "\t\t// Reclaim temporary allocations before loading a large character SFF.\n\t\truntime.GC()\n" + before
+          if before not in s:
+              raise SystemExit("Não encontrei o ponto seguro antes do carregamento do personagem.")
+          s = s.replace(before, after, 1)
+          compile_marker = "\n\t\t// Compile character states\n"
+          if compile_marker not in s:
+              raise SystemExit("Não encontrei o ponto após o carregamento do personagem.")
+          s = s.replace(compile_marker, "\n\t\t// Release temporary allocations from SFF/DEF loading before state compilation.\n\t\truntime.GC()\n" + compile_marker, 1)
+          p.write_text(s)
+          print("GC inserido antes e depois do carregamento de cada personagem.")
+          PY
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
