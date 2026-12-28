@@ -114,7 +114,7 @@ jobs:
           marker = "\t\t// User-supplied game overlay (loader.js): mounts a zip stored in"
           addition = (
               '\t\t// Mount Gojo separately; its assets stay lazy until opened.\n'
-              '\t\tconst gojoMount = await mountZipIndex("gojo.zip", "/ikemen");\n'
+              '\t\tconst gojoMount = await mountZipIndex("gojo.zip", "/ikemen/chars");\n'
               '\t\tconsole.log("fs: separate Gojo archive mounted, lazy=" + !!gojoMount.lazy);\n\n'
           )
           if marker not in s:
@@ -122,6 +122,17 @@ jobs:
           if "separate Gojo archive" not in s:
               s = s.replace(marker, addition + marker, 1)
           p.write_text(s)
+          PY
+
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build/wasm/loader.js")
+          s = p.read_text()
+          old = '"wasm_exec.js", "ikemen.wasm", "content.zip"'
+          new = '"wasm_exec.js", "ikemen.wasm", "content.zip", "gojo.zip"'
+          if old not in s:
+              raise SystemExit("Não encontrei a lista de arquivos para atualização.")
+          p.write_text(s.replace(old, new, 1))
           PY
 
       - name: Set up Go
