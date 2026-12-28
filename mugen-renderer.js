@@ -188,23 +188,37 @@
       spriteMeta.set(sprite.group+":"+sprite.image,sprite);
     }
     const requests=[],seen=new Set();
-    for(const a of actions.values())for(const f of a.frames){
-      const k=f.group+":"+f.image;
-      if(!seen.has(k)&&spriteMeta.has(k)){seen.add(k);requests.push([f.group,f.image]);}
+    // Prioriza primeiro os sprites das animações essenciais para evitar picos
+    // de memória no Safari do iPhone ao decodificar personagens grandes.
+    const priority=[0,5,20,21,40,130,200,5000];
+    const ordered=[...priority.map(id=>actions.get(id)).filter(Boolean),...([...actions.values()].filter(a=>!priority.includes(a.id)))];
+    for(const a of ordered)for(const frame of a.frames){
+      const k=frame.group+":"+frame.image;
+      if(!seen.has(k)&&spriteMeta.has(k)){seen.add(k);requests.push([frame.group,frame.image]);}
     }
     if(!requests.length)throw new Error("Nenhuma imagem usada pelo AIR foi encontrada no SFF.");
-    const decoded=api.resolveSprites(data.sffBytes,requests,data.paletteBytes||null);
-    if(!decoded||decoded.length!==requests.length)throw new Error("O leitor SFF falhou ao devolver os sprites.");
+    const MAX_SPRITES=180, BATCH_SIZE=10;
+    const selectedRequests=requests.slice(0,MAX_SPRITES);
     const sprites=new Map();let count=0,firstError="";
-    for(let i=0;i<requests.length;i++){
-      const result=decoded[i],c=canvasFor(result);
-      if(c){
-        const metaSprite=spriteMeta.get(requests[i][0]+":"+requests[i][1]);
-        c.axisX=metaSprite?.axisX??0;c.axisY=metaSprite?.axisY??0;
-        sprites.set(requests[i][0]+":"+requests[i][1],c);count++;
-      } else if(result?.error&&!firstError) firstError=result.error;
+    for(let start=0;start<selectedRequests.length;start+=BATCH_SIZE){
+      const batch=selectedRequests.slice(start,start+BATCH_SIZE);
+      let decoded;
+      try { decoded=api.resolveSprites(data.sffBytes,batch,data.paletteBytes||null); }
+      catch(error){throw new Error("Falha ao decodificar sprites ("+(start+1)+" de "+selectedRequests.length+"): "+(error?.message||error));}
+      if(!decoded||decoded.length!==batch.length)throw new Error("O leitor SFF falhou ao devolver um lote de sprites.");
+      for(let i=0;i<batch.length;i++){
+        const result=decoded[i],c=canvasFor(result);
+        if(c){
+          const metaSprite=spriteMeta.get(batch[i][0]+":"+batch[i][1]);
+          c.axisX=metaSprite?.axisX??0;c.axisY=metaSprite?.axisY??0;
+          sprites.set(batch[i][0]+":"+batch[i][1],c);count++;
+        } else if(result?.error&&!firstError) firstError=result.error;
+      }
+      decoded=null;
+      await new Promise(resolve=>setTimeout(resolve,0));
     }
     if(!count)throw new Error("Não consegui decodificar os sprites do SFF. "+firstError);
+    if(requests.length>MAX_SPRITES) console.warn("Personagem grande: sprites limitados para proteger a memória do iPhone.");
     return new Match(canvas,data.name,actions,sprites);
   }
   window.MUGENRenderer={create,parseAIR,async decodeSprites(sffBytes,requests){const api=await decoder();const meta=api.load(sffBytes);if(!meta||meta.error)throw new Error(meta?.error||'Falha ao ler SFF.');const decoded=api.resolveSprites(sffBytes,requests,null);return decoded.map(canvasFor);}};
