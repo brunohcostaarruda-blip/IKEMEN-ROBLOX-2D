@@ -3,7 +3,7 @@
  */
 "use strict";
 
-const CACHE_NAME = "ikemen-web-cache-v1";
+const CACHE_NAME = "ikemen-web-cache-v2";
 const RANGE_PARAM = "__ikemen_cached_range";
 
 self.addEventListener("install", (event) => {
