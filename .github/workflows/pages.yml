@@ -147,7 +147,7 @@ jobs:
           </script>
           """
           if "ikemen-remove-old-storage-v2" not in html:
-            html = html.replace("</body>", reset + "\\n</body>")
+            html = html.replace("</body>", reset + "\n</body>")
             page.write_text(html)
           PY
 
