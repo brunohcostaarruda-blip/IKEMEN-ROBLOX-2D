@@ -67,6 +67,11 @@ jobs:
           print("DEF encontrado:", rel)
           PY
           git clone --depth=1 -b master https://github.com/ikemen-engine/Ikemen-GO-Screenpack.git build/screenpack
+          # The Web build packages the screenpack overlay (not the repo-root chars/ folder).
+          # Put Gojo inside that overlay so both the character files and select.def
+          # entry are included in content.zip.
+          mkdir -p build/screenpack/chars
+          cp -a chars/Gojo_Limitless build/screenpack/chars/
           python3 - <<'PY'
           from pathlib import Path
           p = Path("build/screenpack/data/select.def")
