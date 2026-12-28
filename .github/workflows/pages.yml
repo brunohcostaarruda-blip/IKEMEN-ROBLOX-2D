@@ -111,12 +111,12 @@ jobs:
           from pathlib import Path
           p = Path("build/wasm/main.js")
           s = p.read_text()
-          marker = "\\t\\t// User-supplied game overlay (loader.js): mounts a zip stored in"
+          marker = "\t\t// User-supplied game overlay (loader.js): mounts a zip stored in"
           addition = (
-              "\\t\\t// Mount Gojo's separate archive at the original chars/ path.\\n"
-              "\\t\\t// File bodies remain lazy and are fetched only when IKEMEN opens them.\\n"
-              "\\t\\tconst gojoMount = await mountZipIndex(\\"gojo.zip\\", \\"/ikemen\\");\\n"
-              "\\t\\tconsole.log(\\"fs: separate Gojo archive mounted, lazy=\\" + !!gojoMount.lazy);\\n\\n"
+              "\t\t// Mount Gojo's separate archive at the original chars/ path.\\n"
+              "\t\t// File bodies remain lazy and are fetched only when IKEMEN opens them.\\n"
+              "\t\tconst gojoMount = await mountZipIndex(\\"gojo.zip\\", \\"/ikemen\\");\\n"
+              "\t\tconsole.log(\\"fs: separate Gojo archive mounted, lazy=\\" + !!gojoMount.lazy);\\n\\n"
           )
           if marker not in s:
               raise SystemExit("Não encontrei o ponto de montagem dos arquivos adicionais.")
