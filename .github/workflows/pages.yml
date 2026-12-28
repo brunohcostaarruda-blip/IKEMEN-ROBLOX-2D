@@ -135,6 +135,24 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Collect temporary SFF decode memory
+        working-directory: ikemen-source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/image.go")
+          s = p.read_text()
+          if '"runtime"' not in s:
+              s = s.replace('import (\n', 'import (\n\t"runtime"\n', 1)
+          anchor = "\tfor i := 0; i < len(spriteList); i++ {"
+          if anchor not in s:
+              raise SystemExit("Não encontrei o loop de carregamento SFF.")
+          replacement = anchor + "\n\t\t// SFF decoding creates large temporary buffers. Collect them\n\t\t// periodically instead of waiting for the whole character to load.\n\t\tif i > 0 && i%8 == 0 {\n\t\t\truntime.GC()\n\t\t}"
+          s = s.replace(anchor, replacement, 1)
+          p.write_text(s)
+          print("Coleta periódica ativada a cada 8 sprites durante loadSff.")
+          PY
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
