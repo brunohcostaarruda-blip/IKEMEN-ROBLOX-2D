@@ -44,6 +44,28 @@ jobs:
           go version
           ./build/build.sh Web
 
+      - name: Enable persistent browser cache
+        run: |
+          cp service-worker.js ikemen-source/bin/Ikemen_GO-Web/service-worker.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("ikemen-source/bin/Ikemen_GO-Web/index.html")
+          html = page.read_text()
+          registration = """
+          <script>
+          if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+              navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+                .catch((error) => console.warn("IKEMEN cache registration failed:", error));
+            });
+          }
+          </script>
+          """
+          if "service-worker.js" not in html:
+            html = html.replace("</body>", registration + "\n</body>")
+            page.write_text(html)
+          PY
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
