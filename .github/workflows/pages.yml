@@ -62,9 +62,19 @@ jobs:
               raise SystemExit("Arquivo do Gojo não contém arquivo .def.")
           main = next((p for p in defs if len(p.relative_to(stage).parts) == 1), defs[0])
           rel = main.relative_to(stage).as_posix()
+          # Normalize whitespace around key/value separators in the main DEF.
+          # The web engine can otherwise retain the blank after "=" in asset paths.
+          lines = main.read_text(encoding="utf-8-sig").splitlines()
+          normalized = []
+          for line in lines:
+              if "=" in line and not line.lstrip().startswith(";"):
+                  key, value = line.split("=", 1)
+                  line = key.rstrip() + " = " + value.strip()
+              normalized.append(line)
+          main.write_text("\n".join(normalized) + "\n", encoding="utf-8")
           shutil.copytree(stage, dest)
           Path("/tmp/gojo-def.txt").write_text(rel)
-          print("DEF encontrado:", rel)
+          print("DEF encontrado e normalizado:", rel)
           PY
           git clone --depth=1 -b master https://github.com/ikemen-engine/Ikemen-GO-Screenpack.git build/screenpack
           # The Web build packages the screenpack overlay (not the repo-root chars/ folder).
